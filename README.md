@@ -285,3 +285,8 @@ For support, email support@aapnidukan.com
 ## Security and local configuration
 
 Copy each .env.example to the corresponding local .env (backend) or .env.local (frontend). The included development values and seeded accounts are for local demonstrations only; replace all secrets, passwords and demo accounts before production use. Never commit real environment files or credentials.
+
+
+## Project status
+
+AapniDukan is a personal learning and demonstration project for full-stack e-commerce development. It is not a production-ready commerce service. The sample accounts and development-only credentials are for a local demo. Use your own secure credentials and test all functionality before deployment. Third-party dependencies and externally hosted assets are subject to their own licenses and terms.
