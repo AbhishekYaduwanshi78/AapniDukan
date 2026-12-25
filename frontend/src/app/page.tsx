@@ -69,17 +69,16 @@ export default function HomePage() {
   const [bestSellers, setBestSellers] = useState<any[]>([]);
   const [trendingProducts, setTrendingProducts] = useState<any[]>([]);
   const [recommendedProducts, setRecommendedProducts] = useState<any[]>([]);
-  const [loadedBanners, setLoadedBanners] = useState<banners[0][]>([]);
+  const [loadedBanners, setLoadedBanners] = useState<(typeof banners)[number][]>([]);
   const [loading, setLoading] = useState(true);
   const [currentBanner, setCurrentBanner] = useState(0);
 
+  useEffect(() => { void fetchData(); }, []);
   useEffect(() => {
-    fetchData();
-    const interval = setInterval(() => {
-      setCurrentBanner((prev) => (prev + 1) % loadedBanners.length);
-    }, 5000);
+    if(loadedBanners.length<2)return;
+    const interval = setInterval(() => setCurrentBanner((prev) => (prev + 1) % loadedBanners.length), 5000);
     return () => clearInterval(interval);
-  }, [loadedBanners]);
+  }, [loadedBanners.length]);
 
   const fetchData = async () => {
     try {
@@ -106,7 +105,7 @@ export default function HomePage() {
     }
   };
 
-  const ProductSection = ({ title, icon: Icon, products, href, showViewAll = true, skeletonCount = 4 }) => {
+  const ProductSection = ({ title, icon: Icon, products, href, showViewAll = true, skeletonCount = 4 }: {title:string;icon:React.ElementType;products:any[];href:string;showViewAll?:boolean;skeletonCount?:number}) => {
     if (loading) {
       return (
         <section className="py-8" aria-labelledby={title.toLowerCase().replace(/\s+/g, '-')}>
@@ -256,7 +255,7 @@ export default function HomePage() {
               Array.from({ length: 8 }).map((_, i) => <CategoryCardSkeleton key={i} />)
             ) : (
               categories.map((cat) => (
-                <CategoryCard key={cat.slug} {...cat} productCount={Math.floor(Math.random() * 5000) + 100} />
+                <CategoryCard key={cat.slug} id={cat.slug} {...cat} />
               ))
             )}
           </div>

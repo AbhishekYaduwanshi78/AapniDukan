@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useSearchParams, useRouter, usePathname } from 'next/navigation';
+import { useParams, useSearchParams, useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronDownIcon, ChevronUpIcon, XMarkIcon, FunnelIcon, SlidersHorizontalIcon } from '@heroicons/react/24/outline';
+import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, ChevronUpIcon, XMarkIcon, FunnelIcon, AdjustmentsHorizontalIcon as SlidersHorizontalIcon } from '@heroicons/react/24/outline';
 import { clsx } from 'clsx';
 import { api } from '@/lib/api';
 import { ProductCard, ProductCardSkeleton } from '@/components/product/ProductCard';
@@ -30,7 +30,8 @@ const PRICE_RANGES = [
   { label: 'Above ₹50,000', min: 50000, max: null },
 ];
 
-export default function CategoryPage({ params }: { params: { slug: string } }) {
+export default function CategoryPage() {
+  const params = useParams<{slug: string}>();
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();

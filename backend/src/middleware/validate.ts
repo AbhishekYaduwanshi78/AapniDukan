@@ -4,13 +4,13 @@ import { ZodSchema } from 'zod';
 export function validate(schema: ZodSchema) {
   return (req: Request, res: Response, next: NextFunction) => {
     try {
-      schema.parse(req.body);
+      req.body = schema.parse(req.body);
       next();
     } catch (error: any) {
       return res.status(400).json({
         success: false,
         error: 'Validation failed',
-        details: error.errors?.map((e: any) => ({
+        details: error.issues?.map((e: any) => ({
           field: e.path.join('.'),
           message: e.message,
         })),
@@ -28,7 +28,7 @@ export function validateQuery(schema: ZodSchema) {
       return res.status(400).json({
         success: false,
         error: 'Invalid query parameters',
-        details: error.errors?.map((e: any) => ({
+        details: error.issues?.map((e: any) => ({
           field: e.path.join('.'),
           message: e.message,
         })),
@@ -46,7 +46,7 @@ export function validateParams(schema: ZodSchema) {
       return res.status(400).json({
         success: false,
         error: 'Invalid route parameters',
-        details: error.errors?.map((e: any) => ({
+        details: error.issues?.map((e: any) => ({
           field: e.path.join('.'),
           message: e.message,
         })),

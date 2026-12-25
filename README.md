@@ -290,3 +290,10 @@ Copy each .env.example to the corresponding local .env (backend) or .env.local (
 ## Project status
 
 AapniDukan is a personal learning and demonstration project for full-stack e-commerce development. It is not a production-ready commerce service. The sample accounts and development-only credentials are for a local demo. Use your own secure credentials and test all functionality before deployment. Third-party dependencies and externally hosted assets are subject to their own licenses and terms.
+
+
+### Local demo security
+
+Only use fictional data on this local demo. Production backend startup is intentionally disabled until real verification and payment gateways are implemented. Local OTP logging is opt-in (DEMO_LOG_OTP=true); no real OTP delivery occurs. Docker ports bind to loopback by default. Mock payments do not transfer money.
+
+The legacy lint toolchain has been replaced with TypeScript typechecking (npm run lint); the development launcher uses Node directly. Build the shared workspace before checking the backend.

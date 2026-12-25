@@ -29,7 +29,7 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-  token: z.string().min(1, 'Token is required'),
+  token: z.string().regex(/^[a-f0-9]{64}$/, 'Invalid reset token'),
   password: z.string().min(8, 'Password must be at least 8 characters').max(50),
   confirmPassword: z.string(),
 }).refine(data => data.password === data.confirmPassword, {
@@ -40,14 +40,15 @@ export const resetPasswordSchema = z.object({
 export const verifyOtpSchema = z.object({
   email: z.string().email('Invalid email address').optional(),
   phone: z.string().regex(/^[6-9]\d{9}$/, 'Invalid Indian phone number').optional(),
-  otp: z.string().length(6, 'OTP must be 6 digits'),
+  otp: z.string().regex(/^\d{6}$/, 'OTP must be 6 digits'),
+  purpose: z.enum(['registration', 'reset']),
 }).refine(data => data.email || data.phone, {
   message: 'Email or phone is required',
   path: ['email'],
 });
 
 export const refreshTokenSchema = z.object({
-  refreshToken: z.string().min(1, 'Refresh token is required'),
+  refreshToken: z.string().min(1).optional(),
 });
 
 export const changePasswordSchema = z.object({

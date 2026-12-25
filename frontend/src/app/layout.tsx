@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import '@/styles/globals.css';
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
   authors: [{ name: 'AapniDukan' }],
   creator: 'AapniDukan',
   publisher: 'AapniDukan',
-  robots: 'index, follow',
+  robots: 'noindex, nofollow',
   openGraph: {
     type: 'website',
     locale: 'en_IN',
@@ -53,7 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="bg-white text-gray-900">
         <Providers>
-          <Layout>{children}</Layout>
+          <Suspense fallback={<div>Loading...</div>}><Layout>{children}</Layout></Suspense>
         </Providers>
       </body>
     </html>

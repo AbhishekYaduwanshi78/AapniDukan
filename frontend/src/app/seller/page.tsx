@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { PlusIcon, ShoppingBagIcon, CubeIcon, ChartBarIcon } from '@heroicons/react/24/outline';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   AreaChart, Area, BarChart, Bar
@@ -10,7 +11,6 @@ import { formatPrice, formatDate } from '@/lib/api';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { SellerLayout } from './layout';
 
 const COLORS = ['#ed8914', '#22c55e', '#3b82f6', '#f97316', '#8b5cf6', '#ec4899'];
 
@@ -43,7 +43,7 @@ export default function SellerDashboardPage() {
 
   if (loading) {
     return (
-      <SellerLayout>
+      <>
         <div className="p-6 space-y-6 animate-pulse">
           <div className="h-8 w-1/4 bg-gray-200 rounded" />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -59,12 +59,12 @@ export default function SellerDashboardPage() {
             <div className="h-full bg-gray-200 rounded" />
           </div>
         </div>
-      </SellerLayout>
+      </>
     );
   }
 
   return (
-    <SellerLayout>
+    <>
       <div className="p-6 space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -193,6 +193,6 @@ export default function SellerDashboardPage() {
           <p className="text-gray-500 text-center py-8">No recent orders to display. Orders will appear here when customers purchase your products.</p>
         </div>
       </div>
-    </SellerLayout>
+    </>
   );
 }

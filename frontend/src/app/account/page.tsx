@@ -8,7 +8,6 @@ import { api } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ProductCard } from '@/components/product/ProductCard';
-import { AccountLayout } from './layout';
 
 const quickActions = [
   { name: 'Track Order', href: '/account/orders', icon: '📦', description: 'Check your order status' },
@@ -74,7 +73,7 @@ export default function AccountPage() {
   };
 
   return (
-    <AccountLayout>
+    <>
       <div className="space-y-8">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">My Dashboard</h1>
@@ -240,6 +239,6 @@ export default function AccountPage() {
           </div>
         </div>
       </div>
-    </AccountLayout>
+    </>
   );
 }

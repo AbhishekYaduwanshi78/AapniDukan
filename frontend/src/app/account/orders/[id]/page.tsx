@@ -4,14 +4,13 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ChevronLeftIcon, TruckIcon, MapPinIcon, CreditCardIcon, ShieldCheckIcon, RotateCcwIcon, XMarkIcon, ClockIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import { ChevronLeftIcon, TruckIcon, MapPinIcon, CreditCardIcon, ShieldCheckIcon, ArrowPathIcon as RotateCcwIcon, XMarkIcon, ClockIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
 import { clsx } from 'clsx';
 import { formatPrice, formatDate, formatDateTime } from '@/lib/api';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { AccountLayout } from '../../layout';
 import toast from 'react-hot-toast';
 
 const statusOrder = ['placed', 'confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered'];
@@ -84,7 +83,7 @@ export default function OrderDetailPage() {
 
   if (loading) {
     return (
-      <AccountLayout>
+      <>
         <div className="space-y-6 animate-pulse">
           <div className="h-8 w-1/4 bg-gray-200 rounded" />
           <div className="bg-white rounded-xl border border-gray-200 p-6">
@@ -97,20 +96,20 @@ export default function OrderDetailPage() {
             </div>
           </div>
         </div>
-      </AccountLayout>
+      </>
     );
   }
 
   if (!order) {
     return (
-      <AccountLayout>
+      <>
         <div className="text-center py-12">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Order not found</h1>
           <Link href="/account/orders">
             <Button>Back to Orders</Button>
           </Link>
         </div>
-      </AccountLayout>
+      </>
     );
   }
 
@@ -118,7 +117,7 @@ export default function OrderDetailPage() {
   const paymentMethod = order.payment?.method ? order.payment.method.charAt(0).toUpperCase() + order.payment.method.slice(1) : 'N/A';
 
   return (
-    <AccountLayout>
+    <>
       <div className="space-y-6">
         <Link
           href="/account/orders"
@@ -352,7 +351,7 @@ export default function OrderDetailPage() {
             </div>
           </div>
         </Modal>
-      </AccountLayout>
-    );
+      </div>
+    </>
   );
 }

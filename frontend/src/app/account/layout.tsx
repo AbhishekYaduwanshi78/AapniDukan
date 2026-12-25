@@ -29,7 +29,7 @@ const navigation = [
   { name: 'Settings', href: '/account/settings', icon: Cog6ToothIcon, badge: null },
 ];
 
-export function AccountLayout({ children }: { children: ReactNode }) {
+export default function AccountLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, logout, isAuthenticated } = useAuthStore();
   const { getItemCount: getWishlistCount } = useWishlistStore();
@@ -102,7 +102,7 @@ export function AccountLayout({ children }: { children: ReactNode }) {
                     user?.role === 'seller' ? 'bg-blue-100 text-blue-800' :
                     user?.role === 'admin' ? 'bg-purple-100 text-purple-800' :
                     'bg-gray-100 text-gray-800')}>
-                    {user?.role?.charAt(0).toUpperCase() + user?.role?.slice(1)} Account
+                    {(user?.role ?? 'customer').charAt(0).toUpperCase() + (user?.role ?? 'customer').slice(1)} Account
                   </span>
                 </div>
               </div>

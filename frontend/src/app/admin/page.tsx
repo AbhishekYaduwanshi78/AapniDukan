@@ -10,7 +10,6 @@ import { formatPrice, formatDate } from '@/lib/api';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { AdminLayout } from './layout';
 
 const COLORS = ['#ed8914', '#22c55e', '#3b82f6', '#f97316', '#8b5cf6', '#ec4899'];
 
@@ -50,7 +49,7 @@ export default function AdminDashboardPage() {
 
   if (loading) {
     return (
-      <AdminLayout>
+      <>
         <div className="p-6 space-y-6 animate-pulse">
           <div className="h-8 w-1/4 bg-gray-200 rounded" />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -72,12 +71,12 @@ export default function AdminDashboardPage() {
             </div>
           </div>
         </div>
-      </AdminLayout>
+      </>
     );
   }
 
   return (
-    <AdminLayout>
+    <>
       <div className="p-6 space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -257,6 +256,6 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </div>
-    </AdminLayout>
+    </>
   );
 }

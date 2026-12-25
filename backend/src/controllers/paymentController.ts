@@ -1,12 +1,12 @@
 import { Request, Response } from 'express';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID as uuidv4 } from 'node:crypto';
 import { pool } from '../db/pool';
 import { AppError, asyncHandler } from '../middleware/errorHandler';
 import { AuthRequest } from '../middleware/auth';
 
 export const processPayment = asyncHandler(async (req: AuthRequest, res: Response) => {
   const userId = req.user!.id;
-  const { orderId, method, upiId, cardToken, netbankingBank } = req.body;
+  const { orderId, method } = req.body;
 
   const orderResult = await pool.query('SELECT * FROM orders WHERE id = $1 AND user_id = $2', [orderId, userId]);
   
@@ -26,23 +26,20 @@ export const processPayment = asyncHandler(async (req: AuthRequest, res: Respons
 
   let transactionId: string;
   let gatewayResponse: any = {};
-  let status: 'paid' | 'failed' = 'paid';
+  let status: 'paid' | 'failed' | 'pending' = 'paid';
 
   switch (method) {
     case 'upi':
-      if (!upiId) throw new AppError('UPI ID required', 400);
       transactionId = `UPI${Date.now()}${Math.floor(Math.random() * 1000)}`;
-      gatewayResponse = { upiId, status: 'SUCCESS', transactionId };
+      gatewayResponse = { simulated: true, status: 'DEMO', transactionId };
       break;
     case 'card':
-      if (!cardToken) throw new AppError('Card token required', 400);
       transactionId = `CARD${Date.now()}${Math.floor(Math.random() * 1000)}`;
-      gatewayResponse = { cardToken: cardToken.slice(-4), status: 'AUTHORIZED', transactionId };
+      gatewayResponse = { simulated: true, status: 'DEMO', transactionId };
       break;
     case 'netbanking':
-      if (!netbankingBank) throw new AppError('Bank selection required', 400);
       transactionId = `NB${Date.now()}${Math.floor(Math.random() * 1000)}`;
-      gatewayResponse = { bank: netbankingBank, status: 'SUCCESS', transactionId };
+      gatewayResponse = { simulated: true, status: 'DEMO', transactionId };
       break;
     case 'wallet':
       transactionId = `WALLET${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -84,7 +81,7 @@ export const processPayment = asyncHandler(async (req: AuthRequest, res: Respons
 
   res.json({
     success: true,
-    message: status === 'paid' ? 'Payment successful' : 'Cash on Delivery order placed',
+    message: status === 'paid' ? 'DEMO payment recorded; no money moved' : 'DEMO cash-on-delivery order recorded',
     data: {
       payment: {
         id: paymentId,
@@ -131,47 +128,7 @@ export const getPaymentStatus = asyncHandler(async (req: AuthRequest, res: Respo
   });
 });
 
-export const mockPaymentCallback = asyncHandler(async (req: Request, res: Response) => {
-  const { orderId, paymentId, status, transactionId } = req.body;
-
-  const paymentResult = await pool.query('SELECT * FROM payments WHERE id = $1', [paymentId]);
-  
-  if (paymentResult.rows.length === 0) {
-    return res.status(404).json({ success: false, error: 'Payment not found' });
-  }
-
-  const payment = paymentResult.rows[0];
-
-  if (status === 'success') {
-    await pool.query(
-      `UPDATE payments SET status = 'paid', transaction_id = $1, paid_at = NOW(), gateway_response = $2 WHERE id = $3`,
-      [transactionId, req.body, paymentId]
-    );
-
-    await pool.query(
-      `UPDATE orders SET payment_status = 'paid', status = 'confirmed', updated_at = NOW() WHERE id = $1`,
-      [payment.order_id]
-    );
-
-    await pool.query(
-      `INSERT INTO order_tracking (id, order_id, status, description, timestamp)
-       VALUES ($1, $2, 'confirmed', 'Payment confirmed via gateway', NOW())`,
-      [uuidv4(), payment.order_id]
-    );
-  } else {
-    await pool.query(
-      `UPDATE payments SET status = 'failed', gateway_response = $1 WHERE id = $2`,
-      [req.body, paymentId]
-    );
-
-    await pool.query(
-      `UPDATE orders SET payment_status = 'failed', updated_at = NOW() WHERE id = $1`,
-      [payment.order_id]
-    );
-  }
-
-  res.json({ success: true, message: 'Payment status updated' });
-});
+// External payment callback deliberately unavailable in demo.
 
 export const initiateRefund = asyncHandler(async (req: AuthRequest, res: Response) => {
   const userId = req.user!.id;
@@ -204,7 +161,8 @@ export const initiateRefund = asyncHandler(async (req: AuthRequest, res: Respons
     throw new AppError('Order already refunded', 400);
   }
 
-  const refundAmount = amount || payment.amount;
+  const refundAmount = amount === undefined ? Number(payment.amount) : Number(amount);
+  if (!Number.isFinite(refundAmount) || refundAmount <= 0) throw new AppError('Invalid refund amount', 400);
   
   if (refundAmount > payment.amount) {
     throw new AppError('Refund amount cannot exceed payment amount', 400);

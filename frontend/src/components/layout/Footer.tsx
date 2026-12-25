@@ -65,7 +65,7 @@ export function Footer() {
                   className="text-gray-400 hover:text-primary-600 transition-colors"
                   aria-label={social.label}
                 >
-                  <social.icon className="h-6 w-6" />
+                  <span className="h-6 w-6 inline-flex items-center justify-center">{social.icon}</span>
                 </a>
               ))}
             </div>

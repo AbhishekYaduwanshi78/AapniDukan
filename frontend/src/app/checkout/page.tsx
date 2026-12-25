@@ -9,6 +9,7 @@ import { clsx } from 'clsx';
 import { formatPrice } from '@/lib/api';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { useCartStore } from '@/store/cartStore';
@@ -219,11 +220,7 @@ export default function CheckoutPage() {
     try {
       const paymentData: any = { orderId, method: selectedPaymentMethod };
       
-      if (selectedPaymentMethod === 'upi') {
-        const upiId = prompt('Enter your UPI ID:');
-        if (!upiId) { setLoading(false); return; }
-        paymentData.upiId = upiId;
-      }
+      // Local simulation never requests or transmits payment credentials.
 
       const response = await api.post('/payments/process', paymentData);
       
@@ -373,7 +370,7 @@ export default function CheckoutPage() {
                           )}
                         </div>
                       </div>
-                    </div>
+                    </label>
                   ))}
                   <Button variant="outline" className="w-full mt-2" onClick={() => { setEditingAddress(null); resetAddressForm(); setShowAddressModal(true); }}>
                     + Add New Address
@@ -470,7 +467,7 @@ export default function CheckoutPage() {
             <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
               <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
                 <CreditCardIcon className="h-5 w-5 text-primary-600" />
-                Payment Method
+                Payment Method (local demo only)
               </h2>
 
               <div className="grid gap-3">

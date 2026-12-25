@@ -263,8 +263,8 @@ export function Header() {
                         )}
                       </Menu.Item>
                     )}
+                    <hr className="my-1 border-gray-100" />
                     <Menu.Item>
-                      <hr className="my-1 border-gray-100" />
                       {({ active }) => (
                         <button
                           onClick={logout}

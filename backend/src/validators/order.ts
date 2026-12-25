@@ -56,5 +56,5 @@ export const paymentSchema = z.object({
   method: z.enum(['upi', 'card', 'netbanking', 'cod', 'wallet']),
   amount: z.number().positive('Amount must be positive'),
   transactionId: z.string().optional(),
-  gatewayResponse: z.record(z.any()).optional(),
+  gatewayResponse: z.record(z.string(), z.any()).optional(),
 });

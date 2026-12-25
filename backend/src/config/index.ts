@@ -1,9 +1,15 @@
 import dotenv from 'dotenv';
+import { assertDemoEnvironment, devSecret } from '../security/demo';
 
 dotenv.config();
+assertDemoEnvironment();
+const accessSecret = devSecret(process.env.JWT_SECRET);
+const refreshSecret = devSecret(process.env.JWT_REFRESH_SECRET);
+if (accessSecret === refreshSecret) throw new Error('Access and refresh secrets must differ');
 
 export const config = {
   port: parseInt(process.env.PORT || '5000', 10),
+  host: process.env.HOST || '127.0.0.1',
   nodeEnv: process.env.NODE_ENV || 'development',
   
   db: {
@@ -16,10 +22,10 @@ export const config = {
   },
 
   jwt: {
-    secret: process.env.JWT_SECRET || 'replace-with-unique-jwt-secret-before-deployment',
-    refreshSecret: process.env.JWT_REFRESH_SECRET || 'replace-with-unique-refresh-secret-before-deployment',
-    accessExpiry: '15m',
-    refreshExpiry: '7d',
+    secret: accessSecret,
+    refreshSecret,
+    accessExpiry: 15 * 60,
+    refreshExpiry: 7 * 24 * 60 * 60,
   },
 
   cors: {

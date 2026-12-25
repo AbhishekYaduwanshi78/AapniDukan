@@ -13,7 +13,8 @@ import toast from 'react-hot-toast';
 export default function ForgotPasswordPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/login';
+  const requestedRedirect = searchParams.get('redirect') || '';
+  const redirect = requestedRedirect.startsWith('/') && !requestedRedirect.startsWith('//') && !requestedRedirect.includes(String.fromCharCode(92)) ? requestedRedirect : '/login';
 
   const [step, setStep] = useState<'contact' | 'otp' | 'reset'>('contact');
   const [formData, setFormData] = useState({
@@ -25,6 +26,7 @@ export default function ForgotPasswordPage() {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [resetToken, setResetToken] = useState('');
 
   const validateContact = () => {
     const newErrors: Record<string, string> = {};
@@ -85,11 +87,13 @@ export default function ForgotPasswordPage() {
 
     setLoading(true);
     try {
-      await api.post('/auth/verify-otp', {
-        email: formData.email,
-        phone: formData.phone,
+      const response = await api.post('/auth/verify-otp', {
+        email: formData.email || undefined,
+        phone: formData.phone || undefined,
         otp: formData.otp,
+        purpose: 'reset',
       });
+      setResetToken(response.data.data.resetToken);
       setStep('reset');
       toast.success('OTP verified successfully');
     } catch (error: any) {
@@ -106,9 +110,9 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     try {
       await api.post('/auth/reset-password', {
-        email: formData.email,
-        phone: formData.phone,
+        token: resetToken,
         password: formData.password,
+        confirmPassword: formData.confirmPassword,
       });
       toast.success('Password reset successfully! Redirecting to login...');
       setTimeout(() => router.push(`${redirect}?reset=success`), 1500);
@@ -122,9 +126,9 @@ export default function ForgotPasswordPage() {
   const handleResendOtp = async () => {
     setLoading(true);
     try {
-      await api.post('/auth/send-otp', {
-        email: formData.email,
-        phone: formData.phone,
+      await api.post('/auth/forgot-password', {
+        email: formData.email || undefined,
+        phone: formData.phone || undefined,
       });
       toast.success('OTP resent');
     } catch (error: any) {
@@ -171,7 +175,7 @@ export default function ForgotPasswordPage() {
                     type={formData.email ? 'email' : 'tel'}
                     value={formData.email || formData.phone}
                     onChange={(e) => {
-                      const value = e.target.value;
+                      const value = e.currentTarget.value;
                       if (value.includes('@')) {
                         setFormData({ ...formData, email: value, phone: '' });
                       } else {
@@ -207,15 +211,15 @@ export default function ForgotPasswordPage() {
                     maxLength={1}
                     value={formData.otp[i] || ''}
                     onChange={(e) => {
-                      const newOtp = formData.otp.slice(0, i) + e.target.value + formData.otp.slice(i + 1);
+                      const newOtp = formData.otp.slice(0, i) + e.currentTarget.value + formData.otp.slice(i + 1);
                       setFormData({ ...formData, otp: newOtp });
-                      if (e.target.value && i < 5) {
+                      if (e.currentTarget.value && i < 5) {
                         (e.target.nextElementSibling as HTMLInputElement)?.focus();
                       }
                     }}
                     onKeyDown={(e) => {
-                      if (e.key === 'Backspace' && !e.target.value && i > 0) {
-                        (e.target.previousElementSibling as HTMLInputElement)?.focus();
+                      if (e.key === 'Backspace' && !e.currentTarget.value && i > 0) {
+                        (e.currentTarget.previousElementSibling as HTMLInputElement)?.focus();
                       }
                     }}
                     className="w-10 h-12 text-center text-xl border border-gray-300 rounded-lg focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
@@ -239,7 +243,7 @@ export default function ForgotPasswordPage() {
                 label="New Password"
                 type="password"
                 value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, password: e.currentTarget.value })}
                 error={errors.password}
                 placeholder="Enter new password"
                 required
@@ -249,7 +253,7 @@ export default function ForgotPasswordPage() {
                 label="Confirm Password"
                 type="password"
                 value={formData.confirmPassword}
-                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, confirmPassword: e.currentTarget.value })}
                 error={errors.confirmPassword}
                 placeholder="Confirm new password"
                 required

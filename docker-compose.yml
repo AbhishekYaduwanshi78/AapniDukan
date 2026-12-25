@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: aapnidukan-local-dev-only
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -26,6 +26,8 @@ services:
     environment:
       - PORT=5000
       - NODE_ENV=development
+      - HOST=0.0.0.0
+      - DEMO_LOG_OTP=true
       - DB_HOST=postgres
       - DB_PORT=5432
       - DB_NAME=aapnidukan
@@ -36,7 +38,7 @@ services:
       - JWT_REFRESH_SECRET=replace-with-unique-refresh-secret-before-deployment
       - CORS_ORIGIN=http://localhost:3000
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -55,14 +57,14 @@ services:
       - NEXT_PUBLIC_APP_NAME=AapniDukan
       - NEXT_PUBLIC_APP_TAGLINE=Har Zaroorat, Ek Dukan
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - backend
     volumes:
       - ./frontend:/app
       - /app/node_modules
       - /app/.next
-    command: npm run dev
+    command: npx next dev --webpack -p 3000 -H 0.0.0.0
 
 volumes:
   postgres_data:

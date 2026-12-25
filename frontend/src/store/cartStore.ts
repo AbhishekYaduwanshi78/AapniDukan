@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { CartItem, ProductVariant } from '@aapnidukan/shared';
+export interface CartItem {
+  cartItemId:string; quantity:number; subtotal:number; discount:number;
+  variant:{id:string;sku:string;name:string;price:number;compareAtPrice:number|null;stock:number;images:string[];attributes:Record<string,string>};
+  product:{id:string;name:string;slug:string;shortDescription:string;category:string;brand:string};
+}
 import { api } from '@/lib/api';
 
 interface CartState {

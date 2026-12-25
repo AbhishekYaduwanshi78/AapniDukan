@@ -24,7 +24,7 @@ const navigation = [
   { name: 'Settings', href: '/seller/settings', icon: Cog6ToothIcon },
 ];
 
-export function SellerLayout({ children }: { children: ReactNode }) {
+export default function SellerLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, logout, isAuthenticated } = useAuthStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

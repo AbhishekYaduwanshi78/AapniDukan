@@ -14,7 +14,8 @@ import toast from 'react-hot-toast';
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/';
+  const requestedRedirect = searchParams.get('redirect') || '';
+  const redirect = requestedRedirect.startsWith('/') && !requestedRedirect.startsWith('//') && !requestedRedirect.includes(String.fromCharCode(92)) ? requestedRedirect : '/';
   const { setAuth } = useAuthStore();
 
   const [isLogin, setIsLogin] = useState(true);
@@ -82,7 +83,7 @@ export default function LoginPage() {
           phone: formData.phone || undefined,
           password: formData.password,
         });
-        setAuth(response.data.data.user, response.data.data.accessToken);
+        setAuth(response.data.data.user);
         toast.success('Welcome back!');
         router.push(redirect);
       } else {
@@ -91,9 +92,10 @@ export default function LoginPage() {
           email: formData.email,
           phone: formData.phone,
           password: formData.password,
+          confirmPassword: formData.confirmPassword,
         });
         setOtpSent(true);
-        toast.success('OTP sent to your email and phone');
+        toast.success('Local demo code is available in the server terminal');
       }
     } catch (error: any) {
       toast.error(error.response?.data?.error || 'Authentication failed');
@@ -114,6 +116,7 @@ export default function LoginPage() {
         email: formData.email,
         phone: formData.phone,
         otp,
+        purpose: 'registration',
       });
       
       const response = await api.post('/auth/login', {
@@ -122,7 +125,7 @@ export default function LoginPage() {
         password: formData.password,
       });
       
-      setAuth(response.data.data.user, response.data.data.accessToken);
+      setAuth(response.data.data.user);
       toast.success('Account verified successfully!');
       router.push(redirect);
     } catch (error: any) {
@@ -179,7 +182,7 @@ export default function LoginPage() {
             </div>
             <h2 className="text-xl font-bold text-gray-900 mb-2">Verify Your Account</h2>
             <p className="text-gray-500 mb-6">
-              We've sent a 6-digit OTP to {formData.email} and {formData.phone}
+              For this local demo, find the verification code in the backend terminal.
             </p>
             <div className="flex justify-center gap-3 mb-6">
               {[...Array(6)].map((_, i) => (
@@ -189,15 +192,15 @@ export default function LoginPage() {
                   maxLength={1}
                   value={otp[i] || ''}
                   onChange={(e) => {
-                    const newOtp = otp.slice(0, i) + e.target.value + otp.slice(i + 1);
+                    const newOtp = otp.slice(0, i) + e.currentTarget.value + otp.slice(i + 1);
                     setOtp(newOtp);
-                    if (e.target.value && i < 5) {
+                    if (e.currentTarget.value && i < 5) {
                       (e.target.nextElementSibling as HTMLInputElement)?.focus();
                     }
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === 'Backspace' && !e.target.value && i > 0) {
-                      (e.target.previousElementSibling as HTMLInputElement)?.focus();
+                    if (e.key === 'Backspace' && !e.currentTarget.value && i > 0) {
+                      (e.currentTarget.previousElementSibling as HTMLInputElement)?.focus();
                     }
                   }}
                   className="w-10 h-12 text-center text-xl border border-gray-300 rounded-lg focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
@@ -222,7 +225,7 @@ export default function LoginPage() {
                 <Input
                   label="Full Name"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, name: e.currentTarget.value })}
                   error={errors.name}
                   placeholder="Enter your name"
                   required
@@ -240,7 +243,7 @@ export default function LoginPage() {
                     type={formData.email ? 'email' : 'tel'}
                     value={formData.email || formData.phone}
                     onChange={(e) => {
-                      const value = e.target.value;
+                      const value = e.currentTarget.value;
                       if (value.includes('@')) {
                         setFormData({ ...formData, email: value, phone: '' });
                       } else {
@@ -281,7 +284,7 @@ export default function LoginPage() {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, password: e.currentTarget.value })}
                     placeholder="Enter password"
                     className={clsx('input pl-10', errors.password ? 'input-error' : '')}
                     required
@@ -305,7 +308,7 @@ export default function LoginPage() {
                   label="Confirm Password"
                   type={showPassword ? 'text' : 'password'}
                   value={formData.confirmPassword}
-                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.currentTarget.value })}
                   error={errors.confirmPassword}
                   placeholder="Confirm password"
                   required

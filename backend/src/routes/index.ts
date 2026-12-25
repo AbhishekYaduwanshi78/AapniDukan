@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { authenticateToken, authorizeRoles, AuthRequest } from '../middleware/auth';
 import { validate, validateQuery } from '../middleware/validate';
 import { asyncHandler } from '../middleware/errorHandler';
@@ -17,16 +18,17 @@ import { productFiltersSchema } from '../validators/product';
 import { addToCartSchema, updateCartItemSchema, checkoutSchema, addressSchema, updateAddressSchema, orderFiltersSchema } from '../validators/order';
 
 const router = Router();
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: {success: false, error: 'Too many authentication requests; try again later'} });
 
 // Auth routes
-router.post('/auth/register', validate(registerSchema), asyncHandler(authController.register));
-router.post('/auth/login', validate(loginSchema), asyncHandler(authController.login));
+router.post('/auth/register', authLimiter, validate(registerSchema), asyncHandler(authController.register));
+router.post('/auth/login', authLimiter, validate(loginSchema), asyncHandler(authController.login));
 router.post('/auth/logout', asyncHandler(authController.logout));
 router.post('/auth/refresh', validate(refreshTokenSchema), asyncHandler(authController.refreshAccessToken));
-router.post('/auth/forgot-password', validate(forgotPasswordSchema), asyncHandler(authController.forgotPassword));
-router.post('/auth/verify-otp', validate(verifyOtpSchema), asyncHandler(authController.verifyOtp));
-router.post('/auth/reset-password', validate(resetPasswordSchema), asyncHandler(authController.resetPassword));
-router.post('/auth/send-otp', asyncHandler(authController.sendOtp));
+router.post('/auth/forgot-password', authLimiter, validate(forgotPasswordSchema), asyncHandler(authController.forgotPassword));
+router.post('/auth/verify-otp', authLimiter, validate(verifyOtpSchema), asyncHandler(authController.verifyOtp));
+router.post('/auth/reset-password', authLimiter, validate(resetPasswordSchema), asyncHandler(authController.resetPassword));
+router.post('/auth/send-otp', authLimiter, validate(forgotPasswordSchema), asyncHandler(authController.sendOtp));
 router.post('/auth/verify-contact', authenticateToken, asyncHandler(authController.verifyEmailPhone));
 router.post('/auth/change-password', authenticateToken, validate(changePasswordSchema), asyncHandler(authController.changePassword));
 router.get('/auth/profile', authenticateToken, asyncHandler(authController.getProfile));
@@ -78,8 +80,8 @@ router.post('/orders/:orderId/returns', authenticateToken, asyncHandler(orderCon
 // Payment routes (authenticated)
 router.post('/payments/process', authenticateToken, asyncHandler(paymentController.processPayment));
 router.get('/payments/:orderId', authenticateToken, asyncHandler(paymentController.getPaymentStatus));
-router.post('/payments/callback', asyncHandler(paymentController.mockPaymentCallback));
-router.post('/payments/:paymentId/refund', authenticateToken, asyncHandler(paymentController.initiateRefund));
+// No externally callable mock payment callback.
+router.post('/payments/:paymentId/refund', authenticateToken, authorizeRoles('admin'), asyncHandler(paymentController.initiateRefund));
 
 // Address routes (authenticated)
 router.get('/addresses', authenticateToken, asyncHandler(addressController.getAddresses));

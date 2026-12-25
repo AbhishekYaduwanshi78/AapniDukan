@@ -3,14 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, ChevronUpIcon, XMarkIcon, RotateCcwIcon } from '@heroicons/react/24/outline';
+import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, ChevronUpIcon, XMarkIcon, ArrowPathIcon as RotateCcwIcon } from '@heroicons/react/24/outline';
 import { clsx } from 'clsx';
 import { formatPrice, formatDate, formatDateTime } from '@/lib/api';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
-import { AccountLayout } from '../layout';
 import toast from 'react-hot-toast';
 
 const statusOrder = ['placed', 'confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered'];
@@ -87,7 +86,7 @@ export default function OrdersPage() {
   };
 
   return (
-    <AccountLayout>
+    <>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -153,6 +152,7 @@ export default function OrdersPage() {
             ))}
           </div>
         ) : orders.length > 0 ? (
+          <div>
           <div className="space-y-4">
             {orders.map((order) => (
               <div key={order.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
@@ -288,7 +288,10 @@ export default function OrdersPage() {
               </Button>
             </nav>
           )}
-        </div>
+          </div>
+        ) : (
+          <div className="text-center py-12 text-gray-600">No orders to display.</div>
+        )}
       </div>
 
       <Modal isOpen={showCancelModal} onClose={() => { setShowCancelModal(false); setCancellingOrder(''); setCancelReason(''); }} title="Cancel Order" size="md">
@@ -315,6 +318,6 @@ export default function OrdersPage() {
           </div>
         </div>
       </Modal>
-    </AccountLayout>
+    </>
   );
 }

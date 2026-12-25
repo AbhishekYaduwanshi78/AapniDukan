@@ -228,7 +228,7 @@ export default function CartPage() {
 
                 <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
                   <p className="text-sm text-blue-800">
-                    <span className="font-medium">Secure Payment:</span> Your payment information is encrypted and secure.
+                    <span className="font-medium">Local demo:</span> No real payment processing. Use only fictional test information.
                   </p>
                 </div>
 
@@ -244,7 +244,7 @@ export default function CartPage() {
               </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

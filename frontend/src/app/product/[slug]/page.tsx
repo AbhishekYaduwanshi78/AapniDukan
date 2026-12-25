@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronLeftIcon, ChevronRightIcon, StarIcon, TruckIcon, RotateCcwIcon, ShieldCheckIcon, ChatBubbleLeftRightIcon, MapPinIcon, MinusIcon, PlusIcon, HeartIcon, ShoppingCartIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { ChevronLeftIcon, ChevronRightIcon, StarIcon, TruckIcon, ArrowPathIcon as RotateCcwIcon, ShieldCheckIcon, ChatBubbleLeftRightIcon, MapPinIcon, MinusIcon, PlusIcon, HeartIcon, ShoppingCartIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { clsx } from 'clsx';
 import { api } from '@/lib/api';
 import { formatPrice } from '@/lib/api';

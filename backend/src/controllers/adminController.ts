@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Request, Response } from 'express';
 import { pool } from '../db/pool';
 import { AppError, asyncHandler } from '../middleware/errorHandler';
@@ -370,7 +371,7 @@ export const updateOrderStatus = asyncHandler(async (req: Request, res: Response
     await client.query(
       `INSERT INTO order_tracking (id, order_id, status, description, location, timestamp)
        VALUES ($1, $2, $3, $4, $5, NOW())`,
-      [require('uuid').v4(), id, status, `Order ${status.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}`, location || '']
+      [randomUUID(), id, status, `Order ${String(status).split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}`, location || '']
     );
 
     await client.query('COMMIT');
@@ -392,7 +393,7 @@ export const getCoupons = asyncHandler(async (req: Request, res: Response) => {
 export const createCoupon = asyncHandler(async (req: Request, res: Response) => {
   const { code, name, description, type, value, minOrderAmount, maxDiscount, usageLimit, userLimit, startDate, endDate, applicableCategories, applicableProducts } = req.body;
 
-  const id = require('uuid').v4();
+  const id = randomUUID();
   await pool.query(
     `INSERT INTO coupons (id, code, name, description, type, value, min_order_amount, max_discount, usage_limit, user_limit, start_date, end_date, applicable_categories, applicable_products)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
@@ -448,7 +449,7 @@ export const getBannersAdmin = asyncHandler(async (req: Request, res: Response) 
 export const createBanner = asyncHandler(async (req: Request, res: Response) => {
   const { title, subtitle, image, mobileImage, link, linkType, position, sortOrder, isActive, startDate, endDate } = req.body;
 
-  const id = require('uuid').v4();
+  const id = randomUUID();
   await pool.query(
     `INSERT INTO banners (id, title, subtitle, image, mobile_image, link, link_type, position, sort_order, is_active, start_date, end_date)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
@@ -553,7 +554,7 @@ export const getCategoriesAdmin = asyncHandler(async (req: Request, res: Respons
 export const createCategory = asyncHandler(async (req: Request, res: Response) => {
   const { name, slug, description, image, parentId, sortOrder } = req.body;
 
-  const id = require('uuid').v4();
+  const id = randomUUID();
   const parentResult = parentId ? await pool.query('SELECT level FROM categories WHERE id = $1', [parentId]) : { rows: [{ level: -1 }] };
   const level = (parentResult.rows[0]?.level || -1) + 1;
 
@@ -612,7 +613,7 @@ export const getBrandsAdmin = asyncHandler(async (req: Request, res: Response) =
 export const createBrand = asyncHandler(async (req: Request, res: Response) => {
   const { name, slug, logo, description } = req.body;
 
-  const id = require('uuid').v4();
+  const id = randomUUID();
   await pool.query('INSERT INTO brands (id, name, slug, logo, description) VALUES ($1, $2, $3, $4, $5)', [id, name, slug, logo, description]);
 
   const result = await pool.query('SELECT * FROM brands WHERE id = $1', [id]);

@@ -10,7 +10,6 @@ import { api } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ProductCard } from '@/components/product/ProductCard';
-import { AccountLayout } from '../../layout';
 import { useWishlistStore } from '@/store/wishlistStore';
 import { useCartStore } from '@/store/cartStore';
 import { useAuthStore } from '@/store/authStore';
@@ -81,7 +80,7 @@ export default function WishlistPage() {
 
   if (loading) {
     return (
-      <AccountLayout>
+      <>
         <div className="space-y-6 animate-pulse">
           <div className="h-8 w-1/4 bg-gray-200 rounded" />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -94,12 +93,12 @@ export default function WishlistPage() {
             ))}
           </div>
         </div>
-      </AccountLayout>
+      </>
     );
   }
 
   return (
-    <AccountLayout>
+    <>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -141,7 +140,7 @@ export default function WishlistPage() {
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                     />
                   </Link>
-                  {item.variant?.stock > 0 && item.variant?.stock < 10 && (
+                  {item.variant && item.variant.stock > 0 && item.variant.stock < 10 && (
                     <Badge variant="warning" className="absolute top-2 left-2 text-xs">
                       Only {item.variant.stock} left
                     </Badge>
@@ -196,7 +195,7 @@ export default function WishlistPage() {
             ))}
           </div>
         )}
-      </AccountLayout>
-    </div>
+      </div>
+    </>
   );
 }

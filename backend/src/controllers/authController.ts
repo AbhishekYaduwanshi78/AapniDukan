@@ -1,23 +1,36 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID as uuidv4 } from 'node:crypto';
 import { pool } from '../db/pool';
-import { generateAccessToken, generateRefreshToken, verifyRefreshToken, AuthRequest } from '../middleware/auth';
+import { generateAccessToken, generateRefreshToken, verifyRefreshToken, verifyAccessToken, AuthRequest } from '../middleware/auth';
 import { AppError, asyncHandler } from '../middleware/errorHandler';
 import { config } from '../config';
+import { DemoVerification, demoSessions } from '../security/demo';
 
-const OTP_STORE = new Map<string, { otp: string; expiresAt: number; attempts: number }>();
-
-function generateOTP(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+const verification = new DemoVerification();
+const cookieSettings = { httpOnly: true, sameSite: 'lax' as const, secure: config.nodeEnv === 'production', path: '/' };
+function setSessionCookies(res: Response, accessToken: string, refreshToken: string) {
+  res.cookie('accessToken', accessToken, {...cookieSettings, maxAge: 15 * 60 * 1000});
+  res.cookie('refreshToken', refreshToken, {...cookieSettings, maxAge: 7 * 24 * 60 * 60 * 1000});
 }
-
-function sendOTP(contact: string, otp: string): Promise<void> {
-  console.log(`OTP for ${contact}: ${otp}`);
-  return Promise.resolve();
+function clearSessionCookies(res: Response) {
+  res.clearCookie('accessToken', cookieSettings);
+  res.clearCookie('refreshToken', cookieSettings);
+}
+function requireDemoOtp(): void {
+  if (process.env.DEMO_LOG_OTP !== 'true') throw new AppError('Local demonstration OTP delivery is disabled', 503);
+}
+function issueCode(purpose: 'registration' | 'reset', contact: string): void {
+  requireDemoOtp();
+  let code: string;
+  try { code = verification.issue(purpose, contact); }
+  catch { throw new AppError('Please wait before requesting another code', 429); }
+  // Explicitly opt-in, local demonstration only. Never log real contact details.
+  console.info('[local demo OTP]', purpose, code);
 }
 
 export const register = asyncHandler(async (req: Request, res: Response) => {
+  requireDemoOtp();
   const { name, email, phone, password } = req.body;
 
   const existingUser = await pool.query(
@@ -29,7 +42,7 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
     throw new AppError('Email or phone already registered', 409);
   }
 
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(password, 12);
   const userId = uuidv4();
 
   await pool.query(
@@ -38,15 +51,11 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
     [userId, name, email, phone, passwordHash]
   );
 
-  const otp = generateOTP();
-  OTP_STORE.set(email, { otp, expiresAt: Date.now() + 10 * 60 * 1000, attempts: 0 });
-  OTP_STORE.set(phone, { otp, expiresAt: Date.now() + 10 * 60 * 1000, attempts: 0 });
-  await sendOTP(email, otp);
-  await sendOTP(phone, otp);
+  issueCode('registration', email);
 
   res.status(201).json({
     success: true,
-    message: 'Registration successful. Please verify your email and phone.',
+    message: 'Registration created for local demo. Verify the code from the server terminal.',
     data: { userId, email, phone },
   });
 });
@@ -76,18 +85,16 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     throw new AppError('Invalid credentials', 401);
   }
 
+  if (!user.is_verified) throw new AppError('Account verification required', 403);
+
   await pool.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
 
-  const payload = { userId: user.id, email: user.email, role: user.role };
+  const session = demoSessions.create(user.id);
+  const payload = { userId: user.id, email: user.email, role: user.role, sessionId: session.sessionId };
   const accessToken = generateAccessToken(payload);
-  const refreshToken = generateRefreshToken(payload);
+  const refreshToken = generateRefreshToken({...payload, refreshId: session.refreshId});
 
-  res.cookie('refreshToken', refreshToken, {
-    httpOnly: true,
-    secure: config.nodeEnv === 'production',
-    sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+  setSessionCookies(res, accessToken, refreshToken);
 
   res.json({
     success: true,
@@ -102,18 +109,19 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
         isVerified: user.is_verified,
         avatar: user.avatar,
       },
-      accessToken,
     },
   });
 });
 
 export const logout = asyncHandler(async (req: Request, res: Response) => {
-  res.clearCookie('refreshToken');
+  const payload = (req.cookies?.accessToken && verifyAccessToken(req.cookies.accessToken)) || (req.cookies?.refreshToken && verifyRefreshToken(req.cookies.refreshToken));
+  if(payload?.sessionId) demoSessions.revoke(payload.sessionId);
+  clearSessionCookies(res);
   res.json({ success: true, message: 'Logged out successfully' });
 });
 
 export const refreshAccessToken = asyncHandler(async (req: Request, res: Response) => {
-  const refreshToken = req.cookies?.refreshToken || req.body.refreshToken;
+  const refreshToken = req.cookies?.refreshToken;
 
   if (!refreshToken) {
     throw new AppError('Refresh token required', 401);
@@ -131,82 +139,52 @@ export const refreshAccessToken = asyncHandler(async (req: Request, res: Respons
   }
 
   const user = result.rows[0];
-  const newPayload = { userId: user.id, email: user.email, role: user.role };
+  const refreshId = demoSessions.rotate(payload.sessionId, user.id, payload.refreshId || '');
+  if(!refreshId) throw new AppError('Invalid or reused refresh token', 401);
+  const newPayload = { userId: user.id, email: user.email, role: user.role, sessionId: payload.sessionId };
   const accessToken = generateAccessToken(newPayload);
-  const newRefreshToken = generateRefreshToken(newPayload);
+  const newRefreshToken = generateRefreshToken({...newPayload, refreshId});
 
-  res.cookie('refreshToken', newRefreshToken, {
-    httpOnly: true,
-    secure: config.nodeEnv === 'production',
-    sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+  setSessionCookies(res, accessToken, newRefreshToken);
 
-  res.json({ success: true, data: { accessToken } });
+  res.json({ success: true });
 });
 
 export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
+  requireDemoOtp();
   const { email, phone } = req.body;
   const contact = email || phone;
-
-  const query = email ? 'SELECT id, email FROM users WHERE email = $1' : 'SELECT id, phone FROM users WHERE phone = $1';
+  const query = email ? 'SELECT id FROM users WHERE email = $1 AND is_active = TRUE' : 'SELECT id FROM users WHERE phone = $1 AND is_active = TRUE';
   const result = await pool.query(query, [contact]);
-
-  if (result.rows.length === 0) {
-    return res.json({ success: true, message: 'If the account exists, a reset link has been sent' });
+  if (result.rows.length) {
+    try { issueCode('reset', contact); }
+    catch (err) { if (!(err instanceof AppError) || err.statusCode !== 429) throw err; }
   }
-
-  const user = result.rows[0];
-  const otp = generateOTP();
-  const key = email ? user.email : user.phone;
-  
-  OTP_STORE.set(key, { otp, expiresAt: Date.now() + 10 * 60 * 1000, attempts: 0 });
-  await sendOTP(key, otp);
-
-  res.json({ success: true, message: 'OTP sent for password reset' });
+  res.json({ success: true, message: 'If the account exists, a local demonstration code was requested' });
 });
-
 export const verifyOtp = asyncHandler(async (req: Request, res: Response) => {
-  const { email, phone, otp } = req.body;
+  const { email, phone, otp, purpose } = req.body;
   const contact = email || phone;
-
-  const stored = OTP_STORE.get(contact);
-  if (!stored) {
-    throw new AppError('OTP expired or not requested', 400);
+  if (!verification.consume(purpose, contact, otp)) throw new AppError('Invalid or expired code', 400);
+  const query = email ? 'SELECT id, is_verified FROM users WHERE email = $1 AND is_active = TRUE' : 'SELECT id, is_verified FROM users WHERE phone = $1 AND is_active = TRUE';
+  const result = await pool.query(query, [contact]);
+  if (result.rows.length !== 1) throw new AppError('Invalid or expired code', 400);
+  const user = result.rows[0];
+  if (purpose === 'registration') {
+    await pool.query('UPDATE users SET is_verified = TRUE, updated_at = NOW() WHERE id = $1', [user.id]);
+    return res.json({success: true, message: 'Account verified'});
   }
-
-  if (Date.now() > stored.expiresAt) {
-    OTP_STORE.delete(contact);
-    throw new AppError('OTP expired', 400);
-  }
-
-  if (stored.attempts >= 5) {
-    OTP_STORE.delete(contact);
-    throw new AppError('Too many attempts. Request a new OTP', 400);
-  }
-
-  if (stored.otp !== otp) {
-    stored.attempts++;
-    OTP_STORE.set(contact, stored);
-    throw new AppError('Invalid OTP', 400);
-  }
-
-  OTP_STORE.delete(contact);
-  res.json({ success: true, message: 'OTP verified successfully' });
+  return res.json({success: true, message: 'Code verified', data: {resetToken: verification.grantReset(user.id)}});
 });
-
 export const resetPassword = asyncHandler(async (req: Request, res: Response) => {
-  const { email, phone, password } = req.body;
-  const contact = email || phone;
-
-  const passwordHash = await bcrypt.hash(password, 10);
-  
-  const query = email 
-    ? 'UPDATE users SET password_hash = $1, updated_at = NOW() WHERE email = $2' 
-    : 'UPDATE users SET password_hash = $1, updated_at = NOW() WHERE phone = $2';
-  
-  await pool.query(query, [passwordHash, contact]);
-
+  const { token, password } = req.body;
+  const userId = verification.consumeReset(token);
+  if (!userId) throw new AppError('Invalid, expired or already used reset token', 400);
+  const passwordHash = await bcrypt.hash(password, 12);
+  const updated = await pool.query('UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2 AND is_active = TRUE', [passwordHash, userId]);
+  if (updated.rowCount !== 1) throw new AppError('Reset could not be completed', 400);
+  demoSessions.revokeUser(userId);
+  clearSessionCookies(res);
   res.json({ success: true, message: 'Password reset successful' });
 });
 
@@ -222,10 +200,12 @@ export const changePassword = asyncHandler(async (req: AuthRequest, res: Respons
     throw new AppError('Current password is incorrect', 400);
   }
 
-  const passwordHash = await bcrypt.hash(newPassword, 10);
+  const passwordHash = await bcrypt.hash(newPassword, 12);
   await pool.query('UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2', [passwordHash, userId]);
 
-  res.json({ success: true, message: 'Password changed successfully' });
+  demoSessions.revokeUser(userId);
+  clearSessionCookies(res);
+  res.json({ success: true, message: 'Password changed successfully. Sign in again.' });
 });
 
 export const getProfile = asyncHandler(async (req: AuthRequest, res: Response) => {
@@ -274,37 +254,17 @@ export const updateProfile = asyncHandler(async (req: AuthRequest, res: Response
 });
 
 export const sendOtp = asyncHandler(async (req: Request, res: Response) => {
+  requireDemoOtp();
   const { email, phone } = req.body;
   const contact = email || phone;
-
-  const otp = generateOTP();
-  OTP_STORE.set(contact, { otp, expiresAt: Date.now() + 10 * 60 * 1000, attempts: 0 });
-  await sendOTP(contact, otp);
-
-  res.json({ success: true, message: 'OTP sent successfully' });
-});
-
-export const verifyEmailPhone = asyncHandler(async (req: AuthRequest, res: Response) => {
-  const { email, phone, otp } = req.body;
-  const userId = req.user!.id;
-
-  const contact = email || phone;
-  const stored = OTP_STORE.get(contact);
-
-  if (!stored || Date.now() > stored.expiresAt || stored.otp !== otp) {
-    throw new AppError('Invalid or expired OTP', 400);
+  const query = email ? 'SELECT id FROM users WHERE email = $1 AND is_active = TRUE AND is_verified = FALSE' : 'SELECT id FROM users WHERE phone = $1 AND is_active = TRUE AND is_verified = FALSE';
+  const result = await pool.query(query, [contact]);
+  if (result.rows.length) {
+    try { issueCode('registration', contact); }
+    catch (err) { if (!(err instanceof AppError) || err.statusCode !== 429) throw err; }
   }
-
-  const updates = [];
-  if (email) updates.push('email = $1');
-  if (phone) updates.push('phone = $2');
-  updates.push('is_verified = TRUE');
-  updates.push('updated_at = NOW()');
-
-  const values = [email, phone, userId].filter(Boolean);
-  await pool.query(`UPDATE users SET ${updates.join(', ')} WHERE id = $${values.length}`, values);
-
-  OTP_STORE.delete(contact);
-
-  res.json({ success: true, message: 'Email/Phone verified successfully' });
+  res.json({success: true, message: 'If eligible, a local demonstration code was requested'});
+});
+export const verifyEmailPhone = asyncHandler(async (_req: AuthRequest, _res: Response) => {
+  throw new AppError('Changing verified contact details is not implemented in this demonstration', 501);
 });
